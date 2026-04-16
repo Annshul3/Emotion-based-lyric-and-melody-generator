@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LyricGen — AI Song Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --border: #2a2a3a;
+      --accent: #c8a96e;
+      --accent2: #7c6ef5;
+      --text: #e8e4d9;
+      --muted: #6b6880;
+      --glow: rgba(200,169,110,0.15);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 20% 10%, rgba(124,110,245,0.08) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 40% at 80% 80%, rgba(200,169,110,0.07) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .page {
+      position: relative;
+      z-index: 1;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 4rem 2rem 6rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 4rem;
+      animation: fadeDown 0.8s ease both;
+    }
+
+    .logo-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.7rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 1.5rem;
+    }
+
+    .logo-mark::before,
+    .logo-mark::after {
+      content: '';
+      display: block;
+      width: 32px;
+      height: 1px;
+      background: var(--accent);
+      opacity: 0.5;
+    }
+
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.6rem, 6vw, 4rem);
+      font-weight: 400;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    h1 em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    .subtitle {
+      margin-top: 1rem;
+      font-size: 0.75rem;
+      letter-spacing: 0.15em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .form-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 2.5rem;
+      margin-bottom: 2.5rem;
+      position: relative;
+      animation: fadeUp 0.8s 0.2s ease both;
+    }
+
+    .form-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent2), var(--accent));
+      border-radius: 2px 2px 0 0;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.65rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 0.75rem;
+      align-items: stretch;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 1rem;
+      padding: 0.9rem 1.2rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      letter-spacing: 0.02em;
+    }
+
+    input[type="text"]::placeholder { color: var(--muted); }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--glow);
+    }
+
+    button[type="submit"] {
+      background: var(--accent);
+      color: #0a0a0f;
+      border: none;
+      border-radius: 2px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      padding: 0 2rem;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    button[type="submit"]:hover { background: #d9ba80; }
+    button[type="submit"]:active { transform: scale(0.98); }
+
+    .error-banner {
+      background: rgba(255,80,80,0.08);
+      border: 1px solid rgba(255,80,80,0.3);
+      color: #ff6b6b;
+      border-radius: 2px;
+      padding: 1rem 1.25rem;
+      font-size: 0.8rem;
+      letter-spacing: 0.05em;
+      margin-bottom: 2rem;
+      animation: fadeUp 0.4s ease both;
+    }
+
+    .results {
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+      animation: fadeUp 0.6s 0.1s ease both;
+    }
+
+    .result-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .result-block-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.85rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255,255,255,0.02);
+    }
+
+    .result-block-header .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .result-block-header span {
+      font-size: 0.65rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .lyrics-body {
+      padding: 2rem 1.5rem;
+    }
+
+    pre {
+      font-family: 'Playfair Display', serif;
+      font-size: 1rem;
+      line-height: 2;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .audio-body {
+      padding: 1.5rem;
+    }
+
+    audio {
+      width: 100%;
+      height: 40px;
+      filter: invert(1) hue-rotate(180deg) brightness(0.85) sepia(0.3);
+      border-radius: 2px;
+    }
+
+    .report-body {
+      padding: 1.5rem;
+    }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .score-item {
+      background: var(--surface);
+      padding: 1rem 1.25rem;
+    }
+
+    .score-item-label {
+      font-size: 0.6rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .score-item-value {
+      font-size: 1.4rem;
+      color: var(--accent);
+      font-family: 'Playfair Display', serif;
+    }
+
+    .report-raw {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 1rem 1.25rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.8;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    button[type="submit"].loading {
+      position: relative;
+      color: transparent;
+    }
+    button[type="submit"].loading::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(10,10,15,0.3);
+      border-top-color: #0a0a0f;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 500px) {
+      .input-row { flex-direction: column; }
+      button[type="submit"] { padding: 0.9rem; }
+      .page { padding: 2.5rem 1.25rem 4rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+
+    <header>
+      <div class="logo-mark">LyricGen</div>
+      <h1>Write me a song<br>about <em>anything.</em></h1>
+      <p class="subtitle">AI-powered lyrics &amp; melody generation</p>
+    </header>
+
+    <div class="form-card">
+      <label class="field-label" for="mood-input">Describe a mood, feeling, or theme</label>
+      <form method="POST" id="gen-form">
+        <div class="input-row">
+          <input
+            type="text"
+            id="mood-input"
+            name="mood"
+            placeholder="e.g. late night nostalgia, heartbreak in the rain…"
+            required
+            autocomplete="off"
+          />
+          <button type="submit" id="gen-btn">Generate</button>
+        </div>
+      </form>
+    </div>
+
+    {% if error %}
+    <div class="error-banner">⚠ {{ error }}</div>
+    {% endif %}
+
+    {% if lyrics or audio %}
+    <div class="results">
+
+      {% if lyrics %}
+      <div class="result-block">
+        <div class="result-block-header">
+          <div class="dot"></div>
+          <span>Generated Lyrics</span>
+        </div>
+        <div class="lyrics-body">
+          <pre>{{ lyrics }}</pre>
+        </div>
+      </div>
+      {% endif %}
+
+      {% if audio %}
+      <div class="result-block">
+        <div class="result-block-header">
+          <div class="dot" style="background: var(--accent2);"></div>
+          <span>Generated Melody</span>
+        </div>
+        <div class="audio-body">
+          <audio controls>
+            <source src="/static/{{ audio }}" type="audio/wav" />
+            Your browser does not support the audio element.
+          </audio>
+        </div>
+      </div>
+      {% endif %}
+
+      {% if report %}
+      <div class="result-block">
+        <div class="result-block-header">
+          <div class="dot" style="background: #6ec87a;"></div>
+          <span>Quality Report</span>
+        </div>
+        <div class="report-body">
+          {% if report is mapping %}
+            <div class="score-grid">
+              {% for key, val in report.items() %}
+              <div class="score-item">
+                <div class="score-item-label">{{ key | replace('_', ' ') }}</div>
+                <div class="score-item-value">
+                  {% if val is number %}
+                    {{ "%.2f"|format(val) }}
+                  {% else %}
+                    {{ val }}
+                  {% endif %}
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="report-raw">{{ report }}</div>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+    </div>
+    {% endif %}
+
+  </div>
+
+  <script>
+    const form = document.getElementById('gen-form');
+    const btn  = document.getElementById('gen-btn');
+    form.addEventListener('submit', () => {
+      btn.classList.add('loading');
+      btn.disabled = true;
+    });
+  </script>
+</body>
+</html>
